@@ -1,5 +1,3 @@
-using System;
-using SaludTotal.Domain.Entities;
 
 namespace SaludTotal.Application.DTOs.Responses;
 
