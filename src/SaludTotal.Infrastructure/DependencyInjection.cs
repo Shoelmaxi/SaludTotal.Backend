@@ -2,7 +2,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludTotal.Application.Interfaces.Repositories;
 using SaludTotal.Infrastructure.Persistence.Context;
+using SaludTotal.Infrastructure.Persistence.Repositories;
 
 namespace SaludTotal.Infrastructure;
 
@@ -14,6 +16,7 @@ public static class DependencyInjection
 
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", "maestro")));
 
+        services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         return services;
     }
 }
