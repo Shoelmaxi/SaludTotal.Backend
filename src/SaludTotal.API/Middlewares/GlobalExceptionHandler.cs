@@ -5,7 +5,7 @@ using SaludTotal.Domain.Exceptions;
 using SaludTotal.Application.Exceptions;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-
+using FluentValidation;
 namespace SaludTotal.API.Middlewares;
 
 public class GlobalExceptionHandler : IExceptionHandler
@@ -30,12 +30,15 @@ public class GlobalExceptionHandler : IExceptionHandler
             RecursoNoEncontradoException e => (404, "Recurso no encontrado", e.ErrorCode),
             ConflictoException e => (409, "Conflicto", e.ErrorCode),
             ReglaNegocioException e => (400, "Solicitud inválida", e.ErrorCode),
+            ValidationException e => (400, "Datos no validos", "VALIDATION_ERROR"),
             TimeoutException => (503, "Servicio no disponible", "SERVICE_UNAVAILABLE"),
             _ => (500, "Error interno", "INTERNAL_ERROR")
         };
 
         string detail;
-        if (ex is ExceptionManager)
+        if (ex is ValidationException)
+            detail = "Uno o más campos no son válidos.";
+        else if (ex is ExceptionManager)
             detail = ex.Message;
         else if (_env.IsDevelopment())
             detail = ex.ToString();
@@ -54,7 +57,14 @@ public class GlobalExceptionHandler : IExceptionHandler
             Detail = detail,
             Instance = http.Request.Path
         };
+        
         problem.Extensions["errorCode"] = errorCode;
+        if (ex is ValidationException ve)
+        {
+             problem.Extensions["errors"] = ve.Errors
+                .GroupBy(x => x.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.ErrorMessage).ToArray());
+        }
 
         http.Response.StatusCode = status;
        return await _problemDetailsService.TryWriteAsync(new

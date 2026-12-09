@@ -1,4 +1,6 @@
 using System;
+using System.Net.NetworkInformation;
+using FluentValidation;
 using Mapster;
 using SaludTotal.Application.DTOs.Requests;
 using SaludTotal.Application.DTOs.Responses;
@@ -13,20 +15,26 @@ public class EspecialidadService : IEspecialidadService
 {
     private readonly IRepository<Especialidad> _repo;
     private readonly IMedicoRepository _repoMedico;
+    private readonly IValidator<CreateEspecialidadRequest> _createValidator;
+    private readonly IValidator<UpdateEspecialidadRequest> _updateValidator;
 
-    public EspecialidadService(IRepository<Especialidad> repository, IMedicoRepository medicoRepository)
+    public EspecialidadService(IRepository<Especialidad> repository, IMedicoRepository medicoRepository, IValidator<CreateEspecialidadRequest> createValidator, IValidator<UpdateEspecialidadRequest> updateValidator)
     {
         _repo = repository;
         _repoMedico = medicoRepository;
+        _createValidator = createValidator;
+        _updateValidator = updateValidator;
     }
     public async Task<EspecialidadResponse> CreateAsync(CreateEspecialidadRequest request)
     {
+        await _createValidator.ValidateAndThrowAsync(request);
         var nombre = request.Nombre.Trim();
         var exists = await _repo.ExistsAsync(e => e.Nombre == nombre);
         if (exists)
         {
             throw new ConflictoException("ESPECIALIDAD_EXISTENTE", $"La especialidad con el nombre {nombre} ya existe");
         }
+        
         var especialidad = request.Adapt<Especialidad>();
         especialidad.Nombre = nombre;
         especialidad.Descripcion = request.Descripcion?.Trim();
@@ -73,6 +81,7 @@ public class EspecialidadService : IEspecialidadService
 
     public async Task UpdateAsync(int id, UpdateEspecialidadRequest request)
     {
+        await _updateValidator.ValidateAndThrowAsync(request);
         var especialidad = await _repo.GetByIdAsync(id);
         if (especialidad == null)
         {
