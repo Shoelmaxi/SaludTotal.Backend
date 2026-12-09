@@ -40,7 +40,9 @@ builder.Services.AddProblemDetails(options =>
     };
 });
 
-builder.Services.AddControllers();
+builder.Services.AddRouting(o => o.LowercaseUrls = true);
+
+builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
