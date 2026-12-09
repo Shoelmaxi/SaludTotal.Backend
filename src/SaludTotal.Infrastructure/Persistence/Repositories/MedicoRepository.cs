@@ -1,5 +1,4 @@
 using System;
-using System.Net.Quic;
 using Microsoft.EntityFrameworkCore;
 using SaludTotal.Application.Interfaces.Repositories;
 using SaludTotal.Domain.Entities;
@@ -17,9 +16,16 @@ public class MedicoRepository : Repository<Medico>, IMedicoRepository
     
     }
 
+    public async Task<Medico?> GetByIdConEspecialidadAsync(int id)
+{
+    return await _dbSet.AsNoTracking()
+        .Include(m => m.Especialidad)
+        .FirstOrDefaultAsync(m => m.Id == id);
+}
+
     public async Task<(ICollection<Medico> Items, int Total)> GetPagedAsync(int? especialidadId, string? nombre, int pagina, int tamano)
     {
-        var query = _dbSet.AsNoTracking().AsQueryable();
+        var query = _dbSet.AsNoTracking().Include(m => m.Especialidad).AsQueryable();
 
         if (especialidadId.HasValue)
         {
@@ -34,7 +40,7 @@ public class MedicoRepository : Repository<Medico>, IMedicoRepository
         var total = await query.CountAsync();
 
         var items = await query
-        .OrderBy(m => m.NombreCompleto)
+        .OrderBy(m => m.NombreCompleto).ThenBy(m => m.Id)
         .Skip((pagina - 1) * tamano)
         .Take(tamano)
         .ToListAsync();

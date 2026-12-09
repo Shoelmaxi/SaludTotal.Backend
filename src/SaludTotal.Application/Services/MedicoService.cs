@@ -1,0 +1,112 @@
+using System;
+using FluentValidation;
+using Mapster;
+using SaludTotal.Application.DTOs.Common;
+using SaludTotal.Application.DTOs.Requests;
+using SaludTotal.Application.DTOs.Responses;
+using SaludTotal.Application.Exceptions;
+using SaludTotal.Application.Interfaces.Repositories;
+using SaludTotal.Application.Interfaces.Services;
+using SaludTotal.Domain.Entities;
+
+namespace SaludTotal.Application.Services;
+
+public class MedicoService : IMedicoService
+{
+    private readonly IMedicoRepository _repo;
+    private readonly IValidator<MedicoFiltroRequest> _filtroValidator;
+    private readonly IValidator<CreateMedicoRequest> _createValidator;
+    private readonly IRepository<Especialidad> _repoEspecialidad;
+    private readonly IValidator<UpdateMedicoRequest> _updateValidator;
+    private readonly IRepository<Cita> _repoCita;
+
+    public MedicoService(
+        IMedicoRepository repo, 
+        IValidator<MedicoFiltroRequest> filtroValidator, 
+        IValidator<CreateMedicoRequest> createValidator, 
+        IRepository<Especialidad> repoEspecialidad, 
+        IValidator<UpdateMedicoRequest> updateValidator,
+        IRepository<Cita> repoCita)
+    {
+        _filtroValidator = filtroValidator;
+        _repo = repo;
+        _createValidator = createValidator;
+        _repoEspecialidad = repoEspecialidad;
+        _updateValidator = updateValidator;
+        _repoCita = repoCita;
+    }
+
+    public async Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro)
+{
+    await _filtroValidator.ValidateAndThrowAsync(filtro);
+    var (items, total) = await _repo.GetPagedAsync(filtro.EspecialidadId, filtro.Nombre?.Trim(), filtro.Pagina, filtro.TamanoPagina);
+    return new PagedResult<MedicoResponse>
+    {
+        Items = items.Adapt<List<MedicoResponse>>(),
+        Pagina = filtro.Pagina,
+        Tamano = filtro.TamanoPagina,
+        Total = total
+    };
+}
+
+public async Task<MedicoResponse> GetByIdAsync(int id)
+{
+    var medico = await _repo.GetByIdConEspecialidadAsync(id)
+        ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
+    return medico.Adapt<MedicoResponse>();
+}
+
+public async Task<MedicoResponse> CreateAsync(CreateMedicoRequest request)
+{
+    await _createValidator.ValidateAndThrowAsync(request);                        // 400
+
+    var especialidad = await _repoEspecialidad.GetByIdAsync(request.EspecialidadId)
+        ?? throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA", $"La especialidad con id {request.EspecialidadId} no existe");   // 404
+
+    var email = request.Email.Trim().ToLower();
+    if (await _repo.ExistsAsync(m => m.Email == email))
+        throw new ConflictoException("MEDICO_EMAIL_EXISTENTE", $"Ya existe un médico con el email {email}");   // 409
+
+    var medico = request.Adapt<Medico>();
+    medico.NombreCompleto = request.NombreCompleto.Trim();
+    medico.Email = email;
+    medico.Telefono = request.Telefono?.Trim();
+    medico.Especialidad = especialidad;     // así la respuesta trae el nombre sin otra consulta
+
+    _repo.Add(medico);
+    await _repo.SaveChangesAsync();
+    return medico.Adapt<MedicoResponse>();
+}
+
+public async Task UpdateAsync(int id, UpdateMedicoRequest request)
+{
+    await _updateValidator.ValidateAndThrowAsync(request);
+    var medico = await _repo.GetByIdAsync(id)
+        ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
+
+    if (!await _repoEspecialidad.ExistsAsync(e => e.Id == request.EspecialidadId))
+        throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA", $"La especialidad con id {request.EspecialidadId} no existe");
+
+    var email = request.Email.Trim().ToLower();
+    if (await _repo.ExistsAsync(m => m.Email == email && m.Id != id))
+        throw new ConflictoException("MEDICO_EMAIL_EXISTENTE", $"Ya existe un médico con el email {email}");
+
+    request.Adapt(medico);
+    medico.NombreCompleto = request.NombreCompleto.Trim();
+    medico.Email = email;
+    medico.Telefono = request.Telefono?.Trim();
+    await _repo.SaveChangesAsync();
+}
+
+public async Task DeleteAsync(int id)
+{
+    var medico = await _repo.GetByIdAsync(id)
+        ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
+
+    if (await _repoCita.ExistsAsync(c => c.MedicoId == id))
+        throw new ConflictoException("MEDICO_CON_CITAS", $"El médico con id {id} tiene citas asociadas");   // PDF: bloquear borrado con citas
+
+    _repo.Remove(medico);
+    await _repo.SaveChangesAsync();
+}
+}
