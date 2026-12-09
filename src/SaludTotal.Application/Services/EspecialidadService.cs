@@ -1,13 +1,13 @@
-using System;
-using System.Net.NetworkInformation;
 using FluentValidation;
 using Mapster;
+using Microsoft.Extensions.Caching.Memory;
 using SaludTotal.Application.DTOs.Requests;
 using SaludTotal.Application.DTOs.Responses;
 using SaludTotal.Application.Exceptions;
 using SaludTotal.Application.Interfaces.Repositories;
 using SaludTotal.Application.Interfaces.Services;
 using SaludTotal.Domain.Entities;
+using SaludTotal.Application.Common;
 
 namespace SaludTotal.Application.Services;
 
@@ -17,13 +17,16 @@ public class EspecialidadService : IEspecialidadService
     private readonly IMedicoRepository _repoMedico;
     private readonly IValidator<CreateEspecialidadRequest> _createValidator;
     private readonly IValidator<UpdateEspecialidadRequest> _updateValidator;
+    private const string CacheKey = CacheKeys.Especialidades;
+    private readonly IMemoryCache _cache;
 
-    public EspecialidadService(IRepository<Especialidad> repository, IMedicoRepository medicoRepository, IValidator<CreateEspecialidadRequest> createValidator, IValidator<UpdateEspecialidadRequest> updateValidator)
+    public EspecialidadService(IRepository<Especialidad> repository, IMedicoRepository medicoRepository, IValidator<CreateEspecialidadRequest> createValidator, IValidator<UpdateEspecialidadRequest> updateValidator, IMemoryCache cache)
     {
         _repo = repository;
         _repoMedico = medicoRepository;
         _createValidator = createValidator;
         _updateValidator = updateValidator;
+        _cache = cache;
     }
     public async Task<EspecialidadResponse> CreateAsync(CreateEspecialidadRequest request)
     {
@@ -40,6 +43,7 @@ public class EspecialidadService : IEspecialidadService
         especialidad.Descripcion = request.Descripcion?.Trim();
         _repo.Add(especialidad);
         await _repo.SaveChangesAsync();
+        _cache.Remove(CacheKey);
         return especialidad.Adapt<EspecialidadResponse>();
     }
 
@@ -57,13 +61,20 @@ public class EspecialidadService : IEspecialidadService
         }
         _repo.Remove(especialidad);
         await _repo.SaveChangesAsync();
+        _cache.Remove(CacheKey);
     }
 
     public async Task<ICollection<EspecialidadResponse>> GetAllAsync()
     {
-        var especialidades = await _repo.GetAllAsync();
+        if (_cache.TryGetValue(CacheKey, out ICollection<EspecialidadResponse>? cached))
+        {
+            return cached!;
+        }
 
-        return especialidades.Adapt<List<EspecialidadResponse>>();
+        var especialidades = (await _repo.GetAllAsync()).Adapt<List<EspecialidadResponse>>();
+        _cache.Set(CacheKey, especialidades, CacheKeys.Duration);
+
+        return especialidades;
     }
 
     public async Task<EspecialidadDetalleResponse> GetByIdAsync(int id)
@@ -97,5 +108,6 @@ public class EspecialidadService : IEspecialidadService
         especialidad.Nombre = nombre;
         especialidad.Descripcion = request.Descripcion?.Trim();
         await _repo.SaveChangesAsync();
+        _cache.Remove(CacheKey);
     }
 }
