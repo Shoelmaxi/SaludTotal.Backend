@@ -12,7 +12,7 @@ public class PacienteRepository : Repository<Paciente>, IPacienteRepository
     {
     }
     
-    public async Task<(ICollection<Paciente> Items, int Total)> GetPagedAsync(string? busqueda, int pagina, int tamano)
+    public async Task<(ICollection<Paciente> Items, int Total)> GetPagedAsync(string? busqueda, int pagina, int tamano, CancellationToken ct = default)
     {
         var query = _dbSet.AsNoTracking().AsQueryable();
 
@@ -21,12 +21,12 @@ public class PacienteRepository : Repository<Paciente>, IPacienteRepository
             query = query.Where(p => p.NombreCompleto.Contains(busqueda) || p.Email.Contains(busqueda));
         }
 
-        var total = await query.CountAsync();
+        var total = await query.CountAsync(ct);
         var items = await query
             .OrderBy(p => p.NombreCompleto).ThenBy(p => p.Id)
             .Skip((pagina - 1) * tamano)
             .Take(tamano)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         return (items, total);
     }

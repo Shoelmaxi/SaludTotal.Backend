@@ -52,10 +52,10 @@ public class MedicoService : IMedicoService
         _usuarioActual = usuarioActual;
     }
 
-    public async Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro)
+    public async Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro, CancellationToken ct = default)
 {
-    await _filtroValidator.ValidateAndThrowAsync(filtro);
-    var (items, total) = await _repo.GetPagedAsync(filtro.EspecialidadId, filtro.Nombre?.Trim(), filtro.Pagina, filtro.TamanoPagina);
+    await _filtroValidator.ValidateAndThrowAsync(filtro, ct);
+    var (items, total) = await _repo.GetPagedAsync(filtro.EspecialidadId, filtro.Nombre?.Trim(), filtro.Pagina, filtro.TamanoPagina, ct);
     return new PagedResult<MedicoResponse>
     {
         Items = items.Adapt<List<MedicoResponse>>(),
@@ -65,26 +65,26 @@ public class MedicoService : IMedicoService
     };
 }
 
-public async Task<MedicoResponse> GetByIdAsync(int id)
+public async Task<MedicoResponse> GetByIdAsync(int id, CancellationToken ct = default)
 {
     ValidarAccesoAlMedico(id);
-    var medico = await _repo.GetByIdConEspecialidadAsync(id)
+    var medico = await _repo.GetByIdConEspecialidadAsync(id, ct)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
     return medico.Adapt<MedicoResponse>();
 }
 
-public async Task<MedicoResponse> CreateAsync(CreateMedicoRequest request)
+public async Task<MedicoResponse> CreateAsync(CreateMedicoRequest request, CancellationToken ct = default)
 {
-    await _createValidator.ValidateAndThrowAsync(request);                        
+    await _createValidator.ValidateAndThrowAsync(request, ct);                        
 
-    var especialidad = await _repoEspecialidad.GetByIdAsync(request.EspecialidadId)
+    var especialidad = await _repoEspecialidad.GetByIdAsync(request.EspecialidadId, ct)
         ?? throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA", $"La especialidad con id {request.EspecialidadId} no existe");
 
     var email = request.Email.Trim().ToLower();
-    if (await _repo.ExistsAsync(m => m.Email == email))
+    if (await _repo.ExistsAsync(m => m.Email == email, ct))
         throw new ConflictoException("MEDICO_EMAIL_EXISTENTE", $"Ya existe un médico con el email {email}");
     
-    if (await _repoUsuario.ExistsAsync(u => u.NombreUsuario == email))
+    if (await _repoUsuario.ExistsAsync(u => u.NombreUsuario == email, ct))
         throw new ConflictoException("USUARIO_EXISTENTE", $"Ya existe una cuenta con el usuario {email}");
 
     var medico = request.Adapt<Medico>();
@@ -103,25 +103,25 @@ public async Task<MedicoResponse> CreateAsync(CreateMedicoRequest request)
 
     _repo.Add(medico);
     _repoUsuario.Add(usuario);
-    await _repo.SaveChangesAsync();
+    await _repo.SaveChangesAsync(ct);
     return medico.Adapt<MedicoResponse>();
 }
 
-public async Task UpdateAsync(int id, UpdateMedicoRequest request)
+public async Task UpdateAsync(int id, UpdateMedicoRequest request, CancellationToken ct = default)
 {
-    await _updateValidator.ValidateAndThrowAsync(request);
-    var medico = await _repo.GetByIdAsync(id)
+    await _updateValidator.ValidateAndThrowAsync(request, ct);
+    var medico = await _repo.GetByIdAsync(id, ct)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
 
-    if (!await _repoEspecialidad.ExistsAsync(e => e.Id == request.EspecialidadId))
+    if (!await _repoEspecialidad.ExistsAsync(e => e.Id == request.EspecialidadId, ct))
         throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA", $"La especialidad con id {request.EspecialidadId} no existe");
 
     var email = request.Email.Trim().ToLower();
-    if (await _repo.ExistsAsync(m => m.Email == email && m.Id != id))
+    if (await _repo.ExistsAsync(m => m.Email == email && m.Id != id, ct))
         throw new ConflictoException("MEDICO_EMAIL_EXISTENTE", $"Ya existe un médico con el email {email}");
 
-    var usuario = await _repoUsuario.GetByMedicoIdAsync(id);
-    if (usuario != null && await _repoUsuario.ExistsAsync(u => u.NombreUsuario == email && u.Id != usuario.Id))
+    var usuario = await _repoUsuario.GetByMedicoIdAsync(id, ct);
+    if (usuario != null && await _repoUsuario.ExistsAsync(u => u.NombreUsuario == email && u.Id != usuario.Id, ct))
         throw new ConflictoException("USUARIO_EXISTENTE", $"Ya existe una cuenta con el usuario {email}");
 
     request.Adapt(medico);
@@ -131,47 +131,50 @@ public async Task UpdateAsync(int id, UpdateMedicoRequest request)
     
     if (usuario != null) usuario.NombreUsuario = email;
 
-    await _repo.SaveChangesAsync();
+    await _repo.SaveChangesAsync(ct);
 }
 
-public async Task DeleteAsync(int id)
+public async Task DeleteAsync(int id, CancellationToken ct = default)
 {
-    var medico = await _repo.GetByIdAsync(id)
+    var medico = await _repo.GetByIdAsync(id, ct)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
 
-    if (await _repoCita.ExistsAsync(c => c.MedicoId == id))
+    if (await _repoCita.ExistsAsync(c => c.MedicoId == id, ct))
         throw new ConflictoException("MEDICO_CON_CITAS", $"El médico con id {id} tiene citas asociadas");
 
-    var usuario = await _repoUsuario.GetByMedicoIdAsync(id);
+    var usuario = await _repoUsuario.GetByMedicoIdAsync(id, ct);
     if (usuario != null) _repoUsuario.Remove(usuario);
 
     _repo.Remove(medico);
-    await _repo.SaveChangesAsync();
+    await _repo.SaveChangesAsync(ct);
     if (medico.FotoUrl != null) _storage.Delete(medico.FotoUrl);
 
 }
-public async Task SubirFotoAsync(int id, Stream contenido, long tamano)
+public async Task SubirFotoAsync(int id, Stream contenido, long tamano, CancellationToken ct = default)
 {
-    if (tamano == 0 || tamano > ArchivosPermitidos.TamanoMaximoFoto)
-        throw new ValidationException([new ValidationFailure("Foto", "La foto es obligatoria y no puede superar 2 MB.")]);
+    if (tamano == 0)
+        throw new ValidationException([new ValidationFailure("Foto", "La foto es obligatoria.")]);
+
+    if (tamano > ArchivosPermitidos.TamanoMaximoFoto)
+        throw new ArchivoDemasiadoGrandeException("FOTO_DEMASIADO_GRANDE", "La foto no puede superar 2 MB.");
 
     var extension = ArchivosPermitidos.DetectarExtensionImagen(contenido)
-        ?? throw new ValidationException([new ValidationFailure("Foto", "La foto debe ser JPEG o PNG.")]);
+        ?? throw new FormatoNoSoportadoException("FORMATO_FOTO_NO_SOPORTADO", "La foto debe ser JPEG o PNG.");
 
-    var medico = await _repo.GetByIdAsync(id)
+    var medico = await _repo.GetByIdAsync(id, ct)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
 
     var anterior = medico.FotoUrl;
-    medico.FotoUrl = await _storage.SaveAsync(contenido, "medicos", extension);
-    await _repo.SaveChangesAsync();
+    medico.FotoUrl = await _storage.SaveAsync(contenido, "medicos", extension, ct);
+    await _repo.SaveChangesAsync(ct);
 
     if (anterior != null) _storage.Delete(anterior);
 }
 
-public async Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id)
+public async Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id, CancellationToken ct = default)
 {
     ValidarAccesoAlMedico(id);
-    var medico = await _repo.GetByIdAsync(id)
+    var medico = await _repo.GetByIdAsync(id, ct)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
 
     var stream = (medico.FotoUrl == null ? null : _storage.OpenRead(medico.FotoUrl))

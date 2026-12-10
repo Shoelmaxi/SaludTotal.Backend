@@ -12,12 +12,12 @@ public class CitaRepository : Repository<Cita>, ICitaRepository
 {
     public CitaRepository(ApplicationDbContext db) : base(db) {}
 
-    public Task<CitaResponse?> GetDetalleAsync(int id)
+    public Task<CitaResponse?> GetDetalleAsync(int id, CancellationToken ct = default)
     {
-        return Proyectar(_dbSet.AsNoTracking().Where(c => c.Id == id)).FirstOrDefaultAsync();
+        return Proyectar(_dbSet.AsNoTracking().Where(c => c.Id == id)).FirstOrDefaultAsync(ct);
     }
 
-    public async Task<(ICollection<CitaResponse> Items, int Total)> GetPagedAsync(int? medicoId, int? pacienteId, string? estado, int pagina, int tamano)
+    public async Task<(ICollection<CitaResponse> Items, int Total)> GetPagedAsync(int? medicoId, int? pacienteId, string? estado, int pagina, int tamano, CancellationToken ct = default)
     {
         var query = _dbSet.AsNoTracking();
 
@@ -30,10 +30,10 @@ public class CitaRepository : Repository<Cita>, ICitaRepository
         if (!string.IsNullOrWhiteSpace(estado))
             query = query.Where(c => c.Estado == estado);
 
-        return await PaginarAsync(query, pagina, tamano);
+        return await PaginarAsync(query, pagina, tamano, ct);
     }
 
-    public async Task<(ICollection<CitaResponse> Items, int Total)> GetByMedicoAsync(int medicoId, DateTime? fechaInicio, DateTime? fechaFin, int pagina, int tamano)
+    public async Task<(ICollection<CitaResponse> Items, int Total)> GetByMedicoAsync(int medicoId, DateTime? fechaInicio, DateTime? fechaFin, int pagina, int tamano, CancellationToken ct = default)
     {
         var query = _dbSet.AsNoTracking().Where(c => c.MedicoId == medicoId);
 
@@ -49,18 +49,18 @@ public class CitaRepository : Repository<Cita>, ICitaRepository
                 : query.Where(c => c.FechaCita <= fin);
         }
 
-        return await PaginarAsync(query, pagina, tamano);
+        return await PaginarAsync(query, pagina, tamano, ct);
     }
 
     // Concurrencia, dos casos:
     // 1) Dos requests pasan el ExistsAsync a la vez: el índice único filtrado rechaza la segunda (2601/2627).
     // 2) Dos requests cambian la misma cita a la vez: Estado es token de concurrencia, el UPDATE lleva
     //    WHERE Estado = <valor leído>; si otro ya lo cambió afecta 0 filas y EF lanza DbUpdateConcurrencyException.
-    public override async Task<int> SaveChangesAsync()
+    public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         try
         {
-            return await base.SaveChangesAsync();
+            return await base.SaveChangesAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -75,14 +75,14 @@ public class CitaRepository : Repository<Cita>, ICitaRepository
         }
     }
 
-    private static async Task<(ICollection<CitaResponse> Items, int Total)> PaginarAsync(IQueryable<Cita> query, int pagina, int tamano)
+    private static async Task<(ICollection<CitaResponse> Items, int Total)> PaginarAsync(IQueryable<Cita> query, int pagina, int tamano, CancellationToken ct)
     {
-        var total = await query.CountAsync();
+        var total = await query.CountAsync(ct);
         var items = await Proyectar(query
             .OrderBy(c => c.FechaCita).ThenBy(c => c.Id)
             .Skip((pagina - 1) * tamano)
             .Take(tamano))
-            .ToListAsync();
+            .ToListAsync(ct);
 
         return (items, total);
     }

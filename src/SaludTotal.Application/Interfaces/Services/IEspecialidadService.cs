@@ -6,10 +6,10 @@ namespace SaludTotal.Application.Interfaces.Services;
 
 public interface IEspecialidadService
 {
-    Task<ICollection<EspecialidadResponse>> GetAllAsync();
-    Task<EspecialidadDetalleResponse> GetByIdAsync(int id);
-    Task<EspecialidadResponse> CreateAsync(CreateEspecialidadRequest request);
-    Task UpdateAsync(int id, UpdateEspecialidadRequest request);
-    Task DeleteAsync(int id);
+    Task<ICollection<EspecialidadResponse>> GetAllAsync(CancellationToken ct = default);
+    Task<EspecialidadDetalleResponse> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<EspecialidadResponse> CreateAsync(CreateEspecialidadRequest request, CancellationToken ct = default);
+    Task UpdateAsync(int id, UpdateEspecialidadRequest request, CancellationToken ct = default);
+    Task DeleteAsync(int id, CancellationToken ct = default);
 
 }

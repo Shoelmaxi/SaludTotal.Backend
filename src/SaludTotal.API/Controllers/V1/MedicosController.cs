@@ -25,9 +25,9 @@ namespace SaludTotal.API.Controllers.V1
         [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(typeof(PagedResult<MedicoResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> GetPaged([FromQuery] MedicoFiltroRequest filtro)
+        public async Task<IActionResult> GetPaged([FromQuery] MedicoFiltroRequest filtro, CancellationToken ct)
         {
-            var medicos = await _medicoService.GetPagedAsync(filtro);
+            var medicos = await _medicoService.GetPagedAsync(filtro, ct);
             return Ok(medicos);
         }
 
@@ -36,9 +36,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(MedicoResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(int id, CancellationToken ct)
         {
-            var medico = await _medicoService.GetByIdAsync(id);
+            var medico = await _medicoService.GetByIdAsync(id, ct);
             return Ok(medico);
         }
 
@@ -46,9 +46,9 @@ namespace SaludTotal.API.Controllers.V1
         [Authorize(Roles = $"{Roles.Admin},{Roles.Medico}")]
         [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetFoto(int id)
+        public async Task<IActionResult> GetFoto(int id, CancellationToken ct)
         {
-            var (contenido, contentType) = await _medicoService.GetFotoAsync(id);
+            var (contenido, contentType) = await _medicoService.GetFotoAsync(id, ct);
             return File(contenido, contentType);
         }
 
@@ -59,10 +59,12 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> SubirFoto(int id, IFormFile? foto)
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType)]
+        public async Task<IActionResult> SubirFoto(int id, IFormFile? foto, CancellationToken ct)
         {
             await using var contenido = foto?.OpenReadStream() ?? Stream.Null;
-            await _medicoService.SubirFotoAsync(id, contenido, foto?.Length ?? 0);
+            await _medicoService.SubirFotoAsync(id, contenido, foto?.Length ?? 0, ct);
             return NoContent();
         }
 
@@ -72,9 +74,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> CreateMedico(CreateMedicoRequest createMedicoRequest)
+        public async Task<IActionResult> CreateMedico(CreateMedicoRequest createMedicoRequest, CancellationToken ct)
         {
-            var createMedico = await _medicoService.CreateAsync(createMedicoRequest);
+            var createMedico = await _medicoService.CreateAsync(createMedicoRequest, ct);
             return CreatedAtAction(
                 nameof(GetById),
                 new { id = createMedico.Id },
@@ -89,9 +91,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 
-        public async Task<IActionResult> UpdateMedico(int id, UpdateMedicoRequest updateMedicoRequest)
+        public async Task<IActionResult> UpdateMedico(int id, UpdateMedicoRequest updateMedicoRequest, CancellationToken ct)
         {
-            await _medicoService.UpdateAsync(id, updateMedicoRequest);
+            await _medicoService.UpdateAsync(id, updateMedicoRequest, ct);
             return NoContent();
 
         }
@@ -102,9 +104,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 
-        public async Task<IActionResult> DeleteMedico(int id)
+        public async Task<IActionResult> DeleteMedico(int id, CancellationToken ct)
         {
-            await _medicoService.DeleteAsync(id);
+            await _medicoService.DeleteAsync(id, ct);
             return NoContent();
 
         }

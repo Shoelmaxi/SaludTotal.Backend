@@ -26,10 +26,10 @@ public class AprovisionamientoService : IAprovisionamientoService
         _generador = generador;
     }
 
-    public async Task<ClienteApiCredencialesResponse> CrearClienteAsync(string nombreCliente)
+    public async Task<ClienteApiCredencialesResponse> CrearClienteAsync(string nombreCliente, CancellationToken ct = default)
     {
         var nombre = nombreCliente.Trim();
-        if (await _clientes.ExistsAsync(c => c.NombreCliente == nombre))
+        if (await _clientes.ExistsAsync(c => c.NombreCliente == nombre, ct))
             throw new ConflictoException("CLIENTE_EXISTENTE", $"Ya existe un cliente llamado {nombre}");
 
         var clientKey = _generador.GenerarClientKey();
@@ -42,41 +42,41 @@ public class AprovisionamientoService : IAprovisionamientoService
             Activo = true
         };
         _clientes.Add(cliente);
-        await _clientes.SaveChangesAsync();
+        await _clientes.SaveChangesAsync(ct);
         return new ClienteApiCredencialesResponse { ClientId = cliente.ClienteId, ClientKey = clientKey };
     }
 
-    public async Task<ClienteApiCredencialesResponse> RotarClienteAsync(string clienteId)
+    public async Task<ClienteApiCredencialesResponse> RotarClienteAsync(string clienteId, CancellationToken ct = default)
     {
-        var cliente = await ObtenerClienteAsync(clienteId);
+        var cliente = await ObtenerClienteAsync(clienteId, ct);
         var clientKey = _generador.GenerarClientKey();
         cliente.SecretoHash = _hasher.Hash(clientKey);
         cliente.FechaActualizacion = DateTime.UtcNow;
-        await _clientes.SaveChangesAsync();
+        await _clientes.SaveChangesAsync(ct);
         return new ClienteApiCredencialesResponse { ClientId = cliente.ClienteId, ClientKey = clientKey };
     }
 
-    public async Task CambiarEstadoClienteAsync(string clienteId, bool activo)
+    public async Task CambiarEstadoClienteAsync(string clienteId, bool activo, CancellationToken ct = default)
     {
-        var cliente = await ObtenerClienteAsync(clienteId);
+        var cliente = await ObtenerClienteAsync(clienteId, ct);
         cliente.Activo = activo;
         cliente.FechaActualizacion = DateTime.UtcNow;
-        await _clientes.SaveChangesAsync();
+        await _clientes.SaveChangesAsync(ct);
     }
 
-    public async Task CrearAdminAsync(string nombreUsuario, string password)
+    public async Task CrearAdminAsync(string nombreUsuario, string password, CancellationToken ct = default)
     {
         var nombre = nombreUsuario.Trim().ToLower();
         if (password.Length < 8 || password.Length > 72)
             throw new ReglaNegocioException("PASSWORD_INVALIDA", "La contraseña debe tener entre 8 y 72 caracteres.");
-        if (await _usuarios.ExistsAsync(u => u.NombreUsuario == nombre))
+        if (await _usuarios.ExistsAsync(u => u.NombreUsuario == nombre, ct))
             throw new ConflictoException("USUARIO_EXISTENTE", $"Ya existe el usuario {nombre}");
 
         _usuarios.Add(new Usuario { NombreUsuario = nombre, PasswordHash = _hasher.Hash(password), Rol = Roles.Admin, Activo = true });
-        await _usuarios.SaveChangesAsync();
+        await _usuarios.SaveChangesAsync(ct);
     }
 
-    private async Task<ClienteApi> ObtenerClienteAsync(string clienteId) =>
-        await _clientes.GetByClienteIdAsync(clienteId.Trim())
+    private async Task<ClienteApi> ObtenerClienteAsync(string clienteId, CancellationToken ct) =>
+        await _clientes.GetByClienteIdAsync(clienteId.Trim(), ct)
         ?? throw new RecursoNoEncontradoException("CLIENTE_NO_ENCONTRADO", $"El cliente {clienteId} no existe");
 }

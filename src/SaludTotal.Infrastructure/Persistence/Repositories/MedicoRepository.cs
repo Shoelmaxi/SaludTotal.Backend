@@ -10,20 +10,20 @@ public class MedicoRepository : Repository<Medico>, IMedicoRepository
 {
     public MedicoRepository(ApplicationDbContext db) : base(db) {}
 
-    public async Task<ICollection<Medico>> GetByEspecialidadAsync(int especialidadId)
+    public async Task<ICollection<Medico>> GetByEspecialidadAsync(int especialidadId, CancellationToken ct = default)
     {
-        return await _dbSet.AsNoTracking().Where(m => m.EspecialidadId == especialidadId).OrderBy(m => m.NombreCompleto).ToListAsync();
+        return await _dbSet.AsNoTracking().Where(m => m.EspecialidadId == especialidadId).OrderBy(m => m.NombreCompleto).ToListAsync(ct);
     
     }
 
-    public async Task<Medico?> GetByIdConEspecialidadAsync(int id)
+    public async Task<Medico?> GetByIdConEspecialidadAsync(int id, CancellationToken ct = default)
 {
     return await _dbSet.AsNoTracking()
         .Include(m => m.Especialidad)
-        .FirstOrDefaultAsync(m => m.Id == id);
+        .FirstOrDefaultAsync(m => m.Id == id, ct);
 }
 
-    public async Task<(ICollection<Medico> Items, int Total)> GetPagedAsync(int? especialidadId, string? nombre, int pagina, int tamano)
+    public async Task<(ICollection<Medico> Items, int Total)> GetPagedAsync(int? especialidadId, string? nombre, int pagina, int tamano, CancellationToken ct = default)
     {
         var query = _dbSet.AsNoTracking().Include(m => m.Especialidad).AsQueryable();
 
@@ -37,13 +37,13 @@ public class MedicoRepository : Repository<Medico>, IMedicoRepository
         query = query.Where(m => m.NombreCompleto.Contains(nombre));
         }
 
-        var total = await query.CountAsync();
+        var total = await query.CountAsync(ct);
 
         var items = await query
         .OrderBy(m => m.NombreCompleto).ThenBy(m => m.Id)
         .Skip((pagina - 1) * tamano)
         .Take(tamano)
-        .ToListAsync();
+        .ToListAsync(ct);
 
         return (items, total);
     }

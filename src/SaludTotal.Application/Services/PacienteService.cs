@@ -36,12 +36,12 @@ public class PacienteService: IPacienteService
         _filtroValidator = filtroValidator;
     }
 
-    public async Task<PacienteResponse> CreateAsync(CreatePacienteRequest request)
+    public async Task<PacienteResponse> CreateAsync(CreatePacienteRequest request, CancellationToken ct = default)
     {
-        await _createValidator.ValidateAndThrowAsync(request);
+        await _createValidator.ValidateAndThrowAsync(request, ct);
 
         var email = request.Email.Trim().ToLower();
-        if (await _repo.ExistsAsync(m => m.Email == email))
+        if (await _repo.ExistsAsync(m => m.Email == email, ct))
             throw new ConflictoException("PACIENTE_EMAIL_EXISTENTE", $"Ya existe un paciente con el email {email}");                        
 
         var paciente = request.Adapt<Paciente>();
@@ -50,36 +50,36 @@ public class PacienteService: IPacienteService
         paciente.Telefono = request.Telefono?.Trim();     
 
         _repo.Add(paciente);
-        await _repo.SaveChangesAsync();
+        await _repo.SaveChangesAsync(ct);
         return paciente.Adapt<PacienteResponse>();
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
-        var paciente = await _repo.GetByIdAsync(id)
+        var paciente = await _repo.GetByIdAsync(id, ct)
             ?? throw new RecursoNoEncontradoException("PACIENTE_NO_ENCONTRADO", $"El paciente con id {id} no existe");
 
-        if (await _repoCita.ExistsAsync(c => c.PacienteId == id))
+        if (await _repoCita.ExistsAsync(c => c.PacienteId == id, ct))
         throw new ConflictoException("PACIENTE_CON_CITAS", $"El paciente con id {id} tiene citas asociadas");
 
-        if (await _repoExpediente.ExistsAsync(e => e.PacienteId == id))
+        if (await _repoExpediente.ExistsAsync(e => e.PacienteId == id, ct))
         throw new ConflictoException("PACIENTE_CON_EXPEDIENTE", $"El paciente con id {id} tiene un expediente asociado");
 
         _repo.Remove(paciente);
-        await _repo.SaveChangesAsync();
+        await _repo.SaveChangesAsync(ct);
     }
 
-    public async Task<PacienteResponse> GetByIdAsync(int id)
+    public async Task<PacienteResponse> GetByIdAsync(int id, CancellationToken ct = default)
     {
-        var paciente = await _repo.GetByIdAsync(id)
+        var paciente = await _repo.GetByIdAsync(id, ct)
             ?? throw new RecursoNoEncontradoException("PACIENTE_NO_ENCONTRADO", $"El paciente con id {id} no existe");
         return paciente.Adapt<PacienteResponse>();
     }
 
-    public async Task<PagedResult<PacienteResponse>> GetPagedAsync(PacienteFiltroRequest filtro)
+    public async Task<PagedResult<PacienteResponse>> GetPagedAsync(PacienteFiltroRequest filtro, CancellationToken ct = default)
     {
-        await _filtroValidator.ValidateAndThrowAsync(filtro);
-        var (items, total) = await _repo.GetPagedAsync(filtro.Busqueda, filtro.Pagina, filtro.TamanoPagina);
+        await _filtroValidator.ValidateAndThrowAsync(filtro, ct);
+        var (items, total) = await _repo.GetPagedAsync(filtro.Busqueda, filtro.Pagina, filtro.TamanoPagina, ct);
         return new PagedResult<PacienteResponse>
         {
             Items = items.Adapt<List<PacienteResponse>>(),
@@ -89,15 +89,15 @@ public class PacienteService: IPacienteService
         };
     }
 
-    public async Task UpdateAsync(int id, UpdatePacienteRequest request)
+    public async Task UpdateAsync(int id, UpdatePacienteRequest request, CancellationToken ct = default)
 {
-    await _updateValidator.ValidateAndThrowAsync(request);
-    var paciente = await _repo.GetByIdAsync(id)
+    await _updateValidator.ValidateAndThrowAsync(request, ct);
+    var paciente = await _repo.GetByIdAsync(id, ct)
         ?? throw new RecursoNoEncontradoException("PACIENTE_NO_ENCONTRADO", $"El paciente con id {id} no existe");
 
 
     var email = request.Email.Trim().ToLower();
-    if (await _repo.ExistsAsync(p => p.Email == email && p.Id != id))
+    if (await _repo.ExistsAsync(p => p.Email == email && p.Id != id, ct))
         throw new ConflictoException("PACIENTE_EMAIL_EXISTENTE", $"Ya existe un paciente con el email {email}");  
 
     request.Adapt(paciente);
@@ -105,6 +105,6 @@ public class PacienteService: IPacienteService
     paciente.Email = email;
     paciente.Telefono = request.Telefono?.Trim();
 
-    await _repo.SaveChangesAsync();
+    await _repo.SaveChangesAsync(ct);
 }
 }

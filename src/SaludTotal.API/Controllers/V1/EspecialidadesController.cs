@@ -21,9 +21,9 @@ namespace SaludTotal.API.Controllers.V1
 
         [HttpGet]
         [ProducesResponseType(typeof(ICollection<EspecialidadResponse>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken ct)
         {
-            var especialidades = await _especialidadService.GetAllAsync();
+            var especialidades = await _especialidadService.GetAllAsync(ct);
             return Ok(especialidades);
         }
 
@@ -31,9 +31,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(EspecialidadDetalleResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(int id, CancellationToken ct)
         {
-            var especialidad = await _especialidadService.GetByIdAsync(id);
+            var especialidad = await _especialidadService.GetByIdAsync(id, ct);
             return Ok(especialidad);
         }
 
@@ -42,9 +42,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         
-        public async Task<IActionResult> CreateEspecialidad(CreateEspecialidadRequest createEspecialidadRequest)
+        public async Task<IActionResult> CreateEspecialidad(CreateEspecialidadRequest createEspecialidadRequest, CancellationToken ct)
         {
-            var createEspecialidad = await _especialidadService.CreateAsync(createEspecialidadRequest);
+            var createEspecialidad = await _especialidadService.CreateAsync(createEspecialidadRequest, ct);
             return CreatedAtAction(
                 nameof(GetById),
                 new { id = createEspecialidad.Id },
@@ -58,9 +58,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 
-        public async Task<IActionResult> UpdateEspecialidad(int id, UpdateEspecialidadRequest updateEspecialidadRequest)
+        public async Task<IActionResult> UpdateEspecialidad(int id, UpdateEspecialidadRequest updateEspecialidadRequest, CancellationToken ct)
         {
-            await _especialidadService.UpdateAsync(id, updateEspecialidadRequest);
+            await _especialidadService.UpdateAsync(id, updateEspecialidadRequest, ct);
             return NoContent();
 
         }
@@ -70,9 +70,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 
-        public async Task<IActionResult> DeleteEspecialidad(int id)
+        public async Task<IActionResult> DeleteEspecialidad(int id, CancellationToken ct)
         {
-            await _especialidadService.DeleteAsync(id);
+            await _especialidadService.DeleteAsync(id, ct);
             return NoContent();
 
         }

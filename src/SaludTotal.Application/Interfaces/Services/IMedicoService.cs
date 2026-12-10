@@ -7,11 +7,11 @@ namespace SaludTotal.Application.Interfaces.Services;
 
 public interface IMedicoService
 {
-    Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro);
-    Task<MedicoResponse> GetByIdAsync(int id);
-    Task<MedicoResponse> CreateAsync(CreateMedicoRequest request);
-    Task UpdateAsync(int id, UpdateMedicoRequest request);
-    Task DeleteAsync(int id);
-    Task SubirFotoAsync(int id, Stream contenido, long tamano);
-    Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id);
+    Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro, CancellationToken ct = default);
+    Task<MedicoResponse> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<MedicoResponse> CreateAsync(CreateMedicoRequest request, CancellationToken ct = default);
+    Task UpdateAsync(int id, UpdateMedicoRequest request, CancellationToken ct = default);
+    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task SubirFotoAsync(int id, Stream contenido, long tamano, CancellationToken ct = default);
+    Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id, CancellationToken ct = default);
 }

@@ -26,9 +26,9 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-    public async Task<IActionResult> Token(TokenRequest request)
+    public async Task<IActionResult> Token(TokenRequest request, CancellationToken ct)
     {
-        var token = await _authService.GenerarTokenAsync(request);
+        var token = await _authService.GenerarTokenAsync(request, ct);
         return Ok(token);
     }
 }

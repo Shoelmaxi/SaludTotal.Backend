@@ -31,6 +31,11 @@ public class GlobalExceptionHandler : IExceptionHandler
             ConflictoException e => (409, "Conflicto", e.ErrorCode),
             NoAutenticadoException e => (401, "No autenticado", e.ErrorCode),
             AccesoDenegadoException e => (403, "Acceso denegado", e.ErrorCode),
+            ArchivoDemasiadoGrandeException e => (413, "Archivo demasiado grande", e.ErrorCode),
+            FormatoNoSoportadoException e => (415, "Formato no soportado", e.ErrorCode),
+            BadHttpRequestException { StatusCode: 413 } => (413, "Archivo demasiado grande", "PAYLOAD_TOO_LARGE"),
+            BadHttpRequestException e => (e.StatusCode, "Solicitud inválida", "BAD_REQUEST"),
+            OperationCanceledException when http.RequestAborted.IsCancellationRequested => (499, "Solicitud cancelada", "REQUEST_CANCELLED"),
             ReglaNegocioException e => (400, "Solicitud inválida", e.ErrorCode),
             ValidationException e => (400, "Datos no validos", "VALIDATION_ERROR"),
             TimeoutException => (503, "Servicio no disponible", "SERVICE_UNAVAILABLE"),
@@ -42,15 +47,25 @@ public class GlobalExceptionHandler : IExceptionHandler
             detail = "Uno o más campos no son válidos.";
         else if (ex is ExceptionManager)
             detail = ex.Message;
+        else if (ex is BadHttpRequestException { StatusCode: 413 })
+            detail = "El cuerpo de la solicitud supera el tamaño permitido.";
         else if (_env.IsDevelopment())
             detail = ex.ToString();
         else
             detail = "Ocurrió un error inesperado.";
 
+        var traceId = Activity.Current?.Id ?? http.TraceIdentifier;
+        if (status == 499)
+        {
+            _logger.LogInformation("Solicitud cancelada por el cliente en {Path}. TraceId {TraceId}", http.Request.Path, traceId);
+            http.Response.StatusCode = status;
+            return true;
+        }
+
         if (status >= 500)
-            _logger.LogError(ex, "Error no controlado. TraceId {TraceId}", Activity.Current?.Id ?? http.TraceIdentifier);
+            _logger.LogError(ex, "Error no controlado. TraceId {TraceId}", traceId);
         else
-            _logger.LogWarning("{ErrorCode}: {Message}", errorCode, ex.Message);
+            _logger.LogWarning("{ErrorCode} ({Status}) en {Method} {Path}. TraceId {TraceId}", errorCode, status, http.Request.Method, http.Request.Path, traceId);
 
         var problem = new ProblemDetails
         {

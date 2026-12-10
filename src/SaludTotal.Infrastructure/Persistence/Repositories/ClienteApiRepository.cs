@@ -10,6 +10,6 @@ public class ClienteApiRepository : Repository<ClienteApi>, IClienteApiRepositor
 {
     public ClienteApiRepository(ApplicationDbContext db) : base(db){}
 
-    public Task<ClienteApi?> GetByClienteIdAsync(string clienteId) =>
-    _dbSet.FirstOrDefaultAsync(c => c.ClienteId == clienteId);
+    public Task<ClienteApi?> GetByClienteIdAsync(string clienteId, CancellationToken ct = default) =>
+    _dbSet.FirstOrDefaultAsync(c => c.ClienteId == clienteId, ct);
 }

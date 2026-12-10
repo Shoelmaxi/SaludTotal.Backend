@@ -25,15 +25,15 @@ public class AuthService : IAuthService
         _validator = validator;
     }
 
-    public async Task<TokenResponse> GenerarTokenAsync(TokenRequest request)
+    public async Task<TokenResponse> GenerarTokenAsync(TokenRequest request, CancellationToken ct = default)
     {
-        await _validator.ValidateAndThrowAsync(request);
+        await _validator.ValidateAndThrowAsync(request, ct);
 
-        var cliente = await _clientes.GetByClienteIdAsync(request.ClientId.Trim());
+        var cliente = await _clientes.GetByClienteIdAsync(request.ClientId.Trim(), ct);
         if (cliente is null || !cliente.Activo || !_hasher.Verify(request.ClientKey, cliente.SecretoHash))
             throw CredencialesInvalidas();
 
-        var usuario = await _usuarios.GetByNombreUsuarioAsync(request.NombreUsuario.Trim().ToLower());
+        var usuario = await _usuarios.GetByNombreUsuarioAsync(request.NombreUsuario.Trim().ToLower(), ct);
         if (usuario is null || !usuario.Activo || !_hasher.Verify(request.Password, usuario.PasswordHash))
             throw CredencialesInvalidas();
 

@@ -24,9 +24,9 @@ namespace SaludTotal.API.Controllers.V1
         [HttpGet]
         [ProducesResponseType(typeof(PagedResult<PacienteResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> GetPaged([FromQuery] PacienteFiltroRequest filtro)
+        public async Task<IActionResult> GetPaged([FromQuery] PacienteFiltroRequest filtro, CancellationToken ct)
         {
-            var pacientes = await _pacienteService.GetPagedAsync(filtro);
+            var pacientes = await _pacienteService.GetPagedAsync(filtro, ct);
             return Ok(pacientes);
         }
 
@@ -34,9 +34,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(PacienteResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(int id, CancellationToken ct)
         {
-            var paciente = await _pacienteService.GetByIdAsync(id);
+            var paciente = await _pacienteService.GetByIdAsync(id, ct);
             return Ok(paciente);
         }
 
@@ -44,9 +44,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(PacienteResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> CreatePaciente(CreatePacienteRequest createPacienteRequest)
+        public async Task<IActionResult> CreatePaciente(CreatePacienteRequest createPacienteRequest, CancellationToken ct)
         {
-            var createPaciente = await _pacienteService.CreateAsync(createPacienteRequest);
+            var createPaciente = await _pacienteService.CreateAsync(createPacienteRequest, ct);
             return CreatedAtAction(
                 nameof(GetById),
                 new { id = createPaciente.Id },
@@ -60,9 +60,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 
-        public async Task<IActionResult> UpdatePaciente(int id, UpdatePacienteRequest updatePacienteRequest)
+        public async Task<IActionResult> UpdatePaciente(int id, UpdatePacienteRequest updatePacienteRequest, CancellationToken ct)
         {
-            await _pacienteService.UpdateAsync(id, updatePacienteRequest);
+            await _pacienteService.UpdateAsync(id, updatePacienteRequest, ct);
             return NoContent();
 
         }
@@ -72,9 +72,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
 
-        public async Task<IActionResult> DeletePaciente(int id)
+        public async Task<IActionResult> DeletePaciente(int id, CancellationToken ct)
         {
-            await _pacienteService.DeleteAsync(id);
+            await _pacienteService.DeleteAsync(id, ct);
             return NoContent();
 
         }

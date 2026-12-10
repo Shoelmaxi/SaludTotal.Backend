@@ -15,14 +15,14 @@ public class LocalFileStorage : IFileStorage
         Directory.CreateDirectory(_raiz);
     }
 
-    public async Task<string> SaveAsync(Stream contenido, string carpeta, string extension)
+    public async Task<string> SaveAsync(Stream contenido, string carpeta, string extension, CancellationToken ct = default)
     {
         var referencia = Path.Combine(carpeta, $"{Guid.NewGuid():N}{extension}");
         var ruta = Path.Combine(_raiz, referencia);
         Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
 
         await using var archivo = File.Create(ruta);
-        await contenido.CopyToAsync(archivo);
+        await contenido.CopyToAsync(archivo, ct);
         return referencia;
     }
 

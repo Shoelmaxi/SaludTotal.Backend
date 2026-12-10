@@ -25,9 +25,9 @@ namespace SaludTotal.API.Controllers.V1
         [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(typeof(PagedResult<CitaResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> GetPaged([FromQuery] CitaFiltroRequest filtro)
+        public async Task<IActionResult> GetPaged([FromQuery] CitaFiltroRequest filtro, CancellationToken ct)
         {
-            var citas = await _citaService.GetPagedAsync(filtro);
+            var citas = await _citaService.GetPagedAsync(filtro, ct);
             return Ok(citas);
         }
 
@@ -35,9 +35,9 @@ namespace SaludTotal.API.Controllers.V1
         [Authorize(Roles = $"{Roles.Admin},{Roles.Medico}")]
         [ProducesResponseType(typeof(CitaResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(int id, CancellationToken ct)
         {
-            var cita = await _citaService.GetByIdAsync(id);
+            var cita = await _citaService.GetByIdAsync(id, ct);
             return Ok(cita);
         }
 
@@ -46,9 +46,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(PagedResult<CitaResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetByMedico(int medicoId, [FromQuery] CitaRangoRequest rango)
+        public async Task<IActionResult> GetByMedico(int medicoId, [FromQuery] CitaRangoRequest rango, CancellationToken ct)
         {
-            var citas = await _citaService.GetByMedicoAsync(medicoId, rango);
+            var citas = await _citaService.GetByMedicoAsync(medicoId, rango, ct);
             return Ok(citas);
         }
 
@@ -58,9 +58,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> CreateCita(CreateCitaRequest createCitaRequest)
+        public async Task<IActionResult> CreateCita(CreateCitaRequest createCitaRequest, CancellationToken ct)
         {
-            var cita = await _citaService.CreateAsync(createCitaRequest);
+            var cita = await _citaService.CreateAsync(createCitaRequest, ct);
             return CreatedAtAction(nameof(GetById), new { id = cita.Id }, cita);
         }
 
@@ -70,9 +70,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> ReprogramarCita(int id, ReprogramarCitaRequest reprogramarCitaRequest)
+        public async Task<IActionResult> ReprogramarCita(int id, ReprogramarCitaRequest reprogramarCitaRequest, CancellationToken ct)
         {
-            await _citaService.ReprogramarAsync(id, reprogramarCitaRequest);
+            await _citaService.ReprogramarAsync(id, reprogramarCitaRequest, ct);
             return NoContent();
         }
 
@@ -81,9 +81,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> CambiarEstado(int id, CambiarEstadoCitaRequest cambiarEstadoCitaRequest)
+        public async Task<IActionResult> CambiarEstado(int id, CambiarEstadoCitaRequest cambiarEstadoCitaRequest, CancellationToken ct)
         {
-            await _citaService.CambiarEstadoAsync(id, cambiarEstadoCitaRequest);
+            await _citaService.CambiarEstadoAsync(id, cambiarEstadoCitaRequest, ct);
             return NoContent();
         }
     }

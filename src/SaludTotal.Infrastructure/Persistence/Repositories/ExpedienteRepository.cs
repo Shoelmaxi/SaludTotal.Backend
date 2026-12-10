@@ -11,17 +11,17 @@ public class ExpedienteRepository : Repository<Expediente>, IExpedienteRepositor
 {
     public ExpedienteRepository(ApplicationDbContext db) : base(db) {}
 
-    public Task<Expediente?> GetByPacienteIdAsync(int pacienteId)
+    public Task<Expediente?> GetByPacienteIdAsync(int pacienteId, CancellationToken ct = default)
     {
-        return _dbSet.FirstOrDefaultAsync(e => e.PacienteId == pacienteId);
+        return _dbSet.FirstOrDefaultAsync(e => e.PacienteId == pacienteId, ct);
     }
 
     // Dos PUT simultáneos que crean el expediente: el índice único de PacienteId rechaza el segundo.
-    public override async Task<int> SaveChangesAsync()
+    public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         try
         {
-            return await base.SaveChangesAsync();
+            return await base.SaveChangesAsync(ct);
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {

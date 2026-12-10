@@ -28,11 +28,11 @@ public class EspecialidadService : IEspecialidadService
         _updateValidator = updateValidator;
         _cache = cache;
     }
-    public async Task<EspecialidadResponse> CreateAsync(CreateEspecialidadRequest request)
+    public async Task<EspecialidadResponse> CreateAsync(CreateEspecialidadRequest request, CancellationToken ct = default)
     {
-        await _createValidator.ValidateAndThrowAsync(request);
+        await _createValidator.ValidateAndThrowAsync(request, ct);
         var nombre = request.Nombre.Trim();
-        var exists = await _repo.ExistsAsync(e => e.Nombre == nombre);
+        var exists = await _repo.ExistsAsync(e => e.Nombre == nombre, ct);
         if (exists)
         {
             throw new ConflictoException("ESPECIALIDAD_EXISTENTE", $"La especialidad con el nombre {nombre} ya existe");
@@ -42,64 +42,64 @@ public class EspecialidadService : IEspecialidadService
         especialidad.Nombre = nombre;
         especialidad.Descripcion = request.Descripcion?.Trim();
         _repo.Add(especialidad);
-        await _repo.SaveChangesAsync();
+        await _repo.SaveChangesAsync(ct);
         _cache.Remove(CacheKey);
         return especialidad.Adapt<EspecialidadResponse>();
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
-        var especialidad = await _repo.GetByIdAsync(id);
+        var especialidad = await _repo.GetByIdAsync(id, ct);
         if (especialidad == null)
         {
             throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA",$"La especialidad con id {id} no existe" );
         }
-        var existsMedico = await _repoMedico.ExistsAsync(m => m.EspecialidadId == id);
+        var existsMedico = await _repoMedico.ExistsAsync(m => m.EspecialidadId == id, ct);
         if (existsMedico)
         {
             throw new ConflictoException("MEDICO_ASOCIADO", $"La especialidad con el id {id} tiene medicos asociados a ella");
         }
         _repo.Remove(especialidad);
-        await _repo.SaveChangesAsync();
+        await _repo.SaveChangesAsync(ct);
         _cache.Remove(CacheKey);
     }
 
-    public async Task<ICollection<EspecialidadResponse>> GetAllAsync()
+    public async Task<ICollection<EspecialidadResponse>> GetAllAsync(CancellationToken ct = default)
     {
         if (_cache.TryGetValue(CacheKey, out ICollection<EspecialidadResponse>? cached))
         {
             return cached!;
         }
 
-        var especialidades = (await _repo.GetAllAsync()).Adapt<List<EspecialidadResponse>>();
+        var especialidades = (await _repo.GetAllAsync(ct)).Adapt<List<EspecialidadResponse>>();
         _cache.Set(CacheKey, especialidades, CacheKeys.Duration);
 
         return especialidades;
     }
 
-    public async Task<EspecialidadDetalleResponse> GetByIdAsync(int id)
+    public async Task<EspecialidadDetalleResponse> GetByIdAsync(int id, CancellationToken ct = default)
     {
-        var especialidad = await _repo.GetByIdAsync(id);
+        var especialidad = await _repo.GetByIdAsync(id, ct);
         if (especialidad == null)
         {
             throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA",$"La especialidad con id {id} no existe" );
         }
         var detalle = especialidad.Adapt<EspecialidadDetalleResponse>();
-        var medicos = await _repoMedico.GetByEspecialidadAsync(id);
+        var medicos = await _repoMedico.GetByEspecialidadAsync(id, ct);
         detalle.Medicos = medicos.Adapt<List<MedicoResumenResponse>>();
         return detalle;
     }
 
-    public async Task UpdateAsync(int id, UpdateEspecialidadRequest request)
+    public async Task UpdateAsync(int id, UpdateEspecialidadRequest request, CancellationToken ct = default)
     {
-        await _updateValidator.ValidateAndThrowAsync(request);
-        var especialidad = await _repo.GetByIdAsync(id);
+        await _updateValidator.ValidateAndThrowAsync(request, ct);
+        var especialidad = await _repo.GetByIdAsync(id, ct);
         if (especialidad == null)
         {
             throw new RecursoNoEncontradoException("ESPECIALIDAD_NO_ENCONTRADA",$"La especialidad con id {id} no existe" );
         }
         var nombre = request.Nombre.Trim();
-        var exists = await _repo.ExistsAsync(e => e.Nombre == nombre && e.Id != id);
+        var exists = await _repo.ExistsAsync(e => e.Nombre == nombre && e.Id != id, ct);
         if (exists)
         {
             throw new ConflictoException("ESPECIALIDAD_EXISTENTE", $"La especialidad con el nombre {nombre} ya existe");
@@ -107,7 +107,7 @@ public class EspecialidadService : IEspecialidadService
         request.Adapt(especialidad);
         especialidad.Nombre = nombre;
         especialidad.Descripcion = request.Descripcion?.Trim();
-        await _repo.SaveChangesAsync();
+        await _repo.SaveChangesAsync(ct);
         _cache.Remove(CacheKey);
     }
 }

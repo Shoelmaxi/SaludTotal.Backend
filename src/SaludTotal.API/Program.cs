@@ -8,6 +8,7 @@ using SaludTotal.Infrastructure.Persistence.Seeders;
 using SaludTotal.API.Configurations;
 using SaludTotal.API.Extensions;
 using SaludTotal.API.Swagger;
+using SaludTotal.API.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,7 +47,8 @@ builder.Services.AddProblemDetails(options =>
 builder.Services.AddMemoryCache();
 
 
-builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    .AddRespuesta413();
 builder.Services.AddRouting(o => o.LowercaseUrls = true);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
@@ -55,6 +57,8 @@ builder.Services.AddSwaggerConfiguration();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddRateLimitConfiguration();
 builder.Services.AddCorsConfiguration(builder.Configuration);
+builder.Services.AddHealthChecks()
+    .AddCheck<BaseDatosHealthCheck>("baseDatos");
 
 var app = builder.Build();
 
@@ -87,5 +91,6 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

@@ -5,8 +5,8 @@ namespace SaludTotal.Application.Interfaces.Services;
 
 public interface IAprovisionamientoService
 {
-    Task<ClienteApiCredencialesResponse> CrearClienteAsync(string nombreCliente);
-    Task<ClienteApiCredencialesResponse> RotarClienteAsync(string clienteId);
-    Task CambiarEstadoClienteAsync(string clienteId, bool activo);
-    Task CrearAdminAsync(string nombreUsuario, string password);
+    Task<ClienteApiCredencialesResponse> CrearClienteAsync(string nombreCliente, CancellationToken ct = default);
+    Task<ClienteApiCredencialesResponse> RotarClienteAsync(string clienteId, CancellationToken ct = default);
+    Task CambiarEstadoClienteAsync(string clienteId, bool activo, CancellationToken ct = default);
+    Task CrearAdminAsync(string nombreUsuario, string password, CancellationToken ct = default);
 }

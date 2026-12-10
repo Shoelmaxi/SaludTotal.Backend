@@ -23,9 +23,9 @@ namespace SaludTotal.API.Controllers.V1
         [HttpGet("paciente/{pacienteId:int}")]
         [ProducesResponseType(typeof(ExpedienteResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetByPaciente(int pacienteId)
+        public async Task<IActionResult> GetByPaciente(int pacienteId, CancellationToken ct)
         {
-            var expediente = await _expedienteService.GetByPacienteIdAsync(pacienteId);
+            var expediente = await _expedienteService.GetByPacienteIdAsync(pacienteId, ct);
             return Ok(expediente);
         }
 
@@ -35,9 +35,9 @@ namespace SaludTotal.API.Controllers.V1
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> UpsertExpediente(int pacienteId, UpsertExpedienteRequest upsertExpedienteRequest)
+        public async Task<IActionResult> UpsertExpediente(int pacienteId, UpsertExpedienteRequest upsertExpedienteRequest, CancellationToken ct)
         {
-            var (expediente, creado) = await _expedienteService.UpsertAsync(pacienteId, upsertExpedienteRequest);
+            var (expediente, creado) = await _expedienteService.UpsertAsync(pacienteId, upsertExpedienteRequest, ct);
             if (creado)
                 return CreatedAtAction(nameof(GetByPaciente), new { pacienteId }, expediente);
 

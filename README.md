@@ -131,6 +131,8 @@ Detalles:
 
 ## 5. Endpoints (prefijo `/api/v1`)
 
+Fuera del prefijo: `GET /health` (anónimo) verifica la conexión a la base de datos y responde `Healthy` (200) o `Unhealthy` (503).
+
 | Método | Ruta | Roles | Descripción |
 |---|---|---|---|
 | POST | `/auth/token` | Anónimo (rate limit) | Emite el JWT |
@@ -185,6 +187,9 @@ Formato de error: `application/problem+json` (ProblemDetails) con `type`, `title
 | 400 | Regla de negocio | `TRANSICION_INVALIDA`, `CITA_NO_REPROGRAMABLE`, `PASSWORD_INVALIDA` |
 | 400 / 401 / 403 / 404 / 413 / 415 / 429 / 503 | Sin excepción de dominio (framework) | `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE` |
 | 403 | Acceso por recurso | `ACCESO_DENEGADO` |
+| 413 | Foto sobre 2 MB / cuerpo sobre 3 MB | `FOTO_DEMASIADO_GRANDE`, `PAYLOAD_TOO_LARGE` |
+| 415 | Foto que no es JPEG/PNG / `Content-Type` no admitido | `FORMATO_FOTO_NO_SOPORTADO`, `UNSUPPORTED_MEDIA_TYPE` |
+| 499 | Cliente cerró la conexión (`CancellationToken`) | Sin cuerpo; se registra como información, no como error |
 | 404 | No encontrado | `CITA_NO_ENCONTRADA`, `CLIENTE_NO_ENCONTRADO`, `ESPECIALIDAD_NO_ENCONTRADA`, `EXPEDIENTE_NO_ENCONTRADO`, `FOTO_NO_ENCONTRADA`, `MEDICO_NO_ENCONTRADO`, `PACIENTE_NO_ENCONTRADO` |
 | 409 | Duplicados | `CLIENTE_EXISTENTE`, `ESPECIALIDAD_EXISTENTE`, `MEDICO_EMAIL_EXISTENTE`, `PACIENTE_EMAIL_EXISTENTE`, `USUARIO_EXISTENTE` |
 | 409 | Dependencias | `MEDICO_ASOCIADO` (especialidad con médicos), `MEDICO_CON_CITAS`, `PACIENTE_CON_CITAS`, `PACIENTE_CON_EXPEDIENTE` |
@@ -237,7 +242,6 @@ Reglas clave:
 - Migración automática y Swagger solo en Development; en otros entornos se aplica el script SQL.
 - Los médicos semilla no tienen cuenta de usuario; las cuentas se crean al registrar un médico.
 - Las fotos se guardan en disco local (`Storage:RootPath`), no en almacenamiento compartido.
-- La cancelación (`CancellationToken`) y el health check no están implementados.
 
 ## 10. Entregables
 

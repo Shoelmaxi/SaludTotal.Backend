@@ -27,19 +27,19 @@ public class Repository<T> : IRepository<T> where T : class
         _dbSet.Add(entidad);
     }
 
-    public Task<bool> ExistsAsync(Expression<Func<T, bool>> condicion)
+    public Task<bool> ExistsAsync(Expression<Func<T, bool>> condicion, CancellationToken ct = default)
     {
-        return _dbSet.AnyAsync(condicion);
+        return _dbSet.AnyAsync(condicion, ct);
     }
 
-    public async Task<ICollection<T>> GetAllAsync()
+    public async Task<ICollection<T>> GetAllAsync(CancellationToken ct = default)
     {
-        return await _dbSet.AsNoTracking().ToListAsync();
+        return await _dbSet.AsNoTracking().ToListAsync(ct);
     }
 
-    public async Task<T?> GetByIdAsync(int id)
+    public async Task<T?> GetByIdAsync(int id, CancellationToken ct = default)
     {
-        return await _dbSet.FindAsync(id);
+        return await _dbSet.FindAsync([id], ct);
     }
 
     public void Remove(T entidad)
@@ -47,9 +47,9 @@ public class Repository<T> : IRepository<T> where T : class
         _dbSet.Remove(entidad);
     }
 
-    public virtual Task<int> SaveChangesAsync()
+    public virtual Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
-        return _db.SaveChangesAsync();
+        return _db.SaveChangesAsync(ct);
     }
 
     public void Update(T entidad)

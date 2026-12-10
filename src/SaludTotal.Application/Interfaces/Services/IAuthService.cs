@@ -5,5 +5,5 @@ namespace SaludTotal.Application.Interfaces.Services;
 
 public interface IAuthService
 {
-    Task<TokenResponse> GenerarTokenAsync(TokenRequest request);
+    Task<TokenResponse> GenerarTokenAsync(TokenRequest request, CancellationToken ct = default);
 }

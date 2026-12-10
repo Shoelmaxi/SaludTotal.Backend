@@ -5,5 +5,5 @@ namespace SaludTotal.Application.Interfaces.Repositories;
 
 public interface IClienteApiRepository : IRepository<ClienteApi>
 {
-    Task<ClienteApi?> GetByClienteIdAsync(string clienteId);
+    Task<ClienteApi?> GetByClienteIdAsync(string clienteId, CancellationToken ct = default);
 }

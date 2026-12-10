@@ -10,10 +10,10 @@ public class UsuarioRepository : Repository<Usuario>, IUsuarioRepository
 {
     public UsuarioRepository(ApplicationDbContext db) : base(db) {}
 
-    public async Task<Usuario?> GetByMedicoIdAsync(int medicoId)
-        => await _dbSet.FirstOrDefaultAsync(u => u.MedicoId == medicoId);
+    public async Task<Usuario?> GetByMedicoIdAsync(int medicoId, CancellationToken ct = default)
+        => await _dbSet.FirstOrDefaultAsync(u => u.MedicoId == medicoId, ct);
 
-    public async Task<Usuario?> GetByNombreUsuarioAsync(string nombreUsuario)
-        => await _dbSet.FirstOrDefaultAsync(u => u.NombreUsuario == nombreUsuario);
+    public async Task<Usuario?> GetByNombreUsuarioAsync(string nombreUsuario, CancellationToken ct = default)
+        => await _dbSet.FirstOrDefaultAsync(u => u.NombreUsuario == nombreUsuario, ct);
 }
 
