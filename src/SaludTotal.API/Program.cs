@@ -5,6 +5,9 @@ using SaludTotal.Application;
 using SaludTotal.Infrastructure;
 using SaludTotal.Infrastructure.Persistence.Context;
 using SaludTotal.Infrastructure.Persistence.Seeders;
+using SaludTotal.API.Configurations;
+using SaludTotal.API.Extensions;
+using SaludTotal.API.Swagger;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,11 +50,14 @@ builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNu
 builder.Services.AddRouting(o => o.LowercaseUrls = true);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerConfiguration();
+builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddRateLimitConfiguration();
+builder.Services.AddCorsConfiguration(builder.Configuration);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
@@ -59,7 +65,13 @@ if (app.Environment.IsDevelopment())
 
     await context.Database.MigrateAsync();
     await DataSeeder.SeedDataAsync(context);
+}
 
+if (await app.EjecutarCliAsync(args))
+    return;
+
+if (app.Environment.IsDevelopment())
+{
     app.UseSwagger();
     app.UseSwaggerUI();
 }
@@ -69,7 +81,10 @@ app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
 
+app.UseCors(CorsConfiguration.PoliticaFrontend);
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

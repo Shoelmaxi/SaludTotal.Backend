@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludTotal.Application.DTOs.Requests;
 using SaludTotal.Application.DTOs.Responses;
 using SaludTotal.Application.Interfaces.Services;
+using SaludTotal.Domain.Constants;
 
 namespace SaludTotal.API.Controllers.V1
 {
     [Route("api/v1/[controller]")]
     [ApiController]
+    [Authorize(Roles = Roles.Admin)]
     public class EspecialidadesController : ControllerBase
     {
         private readonly IEspecialidadService _especialidadService;

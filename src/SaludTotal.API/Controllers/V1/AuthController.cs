@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SaludTotal.API.Configurations;
 using SaludTotal.Application.DTOs.Requests;
 using SaludTotal.Application.DTOs.Responses;
 using SaludTotal.Application.Interfaces.Services;
@@ -17,6 +20,8 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("token")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitConfiguration.PoliticaToken)]
     [ProducesResponseType(typeof(TokenResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

@@ -9,6 +9,9 @@ using SaludTotal.Infrastructure.Persistence.Context;
 using SaludTotal.Infrastructure.Persistence.Repositories;
 using SaludTotal.Infrastructure.Security.Hashing;
 using SaludTotal.Infrastructure.Services.Storage;
+using SaludTotal.Infrastructure.Options;
+using SaludTotal.Infrastructure.Security.Authentication;
+using SaludTotal.Infrastructure.Security.Credentials;
 
 namespace SaludTotal.Infrastructure;
 
@@ -26,6 +29,14 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddScoped<IPacienteRepository, PacienteRepository>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddScoped<IClienteApiRepository, ClienteApiRepository>();
+        services.AddSingleton<ISecretGenerator, SecretGenerator>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => o.SigningKey.Length >= 32, "Falta 'Jwt:SigningKey' (mínimo 32 caracteres). Configúrala con: dotnet user-secrets set \"Jwt:SigningKey\" \"<clave>\" --project src/SaludTotal.API")
+            .ValidateOnStart();
         
         return services;
     }
