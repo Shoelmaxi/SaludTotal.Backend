@@ -24,7 +24,9 @@ public static class DependencyInjection
         services.AddScoped<IMedicoRepository, MedicoRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddScoped<IPacienteRepository, PacienteRepository>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+        
         return services;
     }
 }

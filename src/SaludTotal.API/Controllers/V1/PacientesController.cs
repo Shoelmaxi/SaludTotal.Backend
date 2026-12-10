@@ -1,0 +1,79 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using SaludTotal.Application.DTOs.Common;
+using SaludTotal.Application.DTOs.Requests;
+using SaludTotal.Application.DTOs.Responses;
+using SaludTotal.Application.Interfaces.Services;
+
+namespace SaludTotal.API.Controllers.V1
+{
+    [Route("api/v1/[controller]")]
+    [ApiController]
+    public class PacientesController : ControllerBase
+    {
+        private readonly IPacienteService _pacienteService;
+
+        public PacientesController(IPacienteService pacienteService)
+        {
+            _pacienteService = pacienteService;
+        }
+
+        [HttpGet]
+        [ProducesResponseType(typeof(PagedResult<PacienteResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetPaged([FromQuery] PacienteFiltroRequest filtro)
+        {
+            var pacientes = await _pacienteService.GetPagedAsync(filtro);
+            return Ok(pacientes);
+        }
+
+        [HttpGet("{id:int}")]
+        [ProducesResponseType(typeof(PacienteResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+
+        public async Task<IActionResult> GetById(int id)
+        {
+            var paciente = await _pacienteService.GetByIdAsync(id);
+            return Ok(paciente);
+        }
+
+        [HttpPost]
+        [ProducesResponseType(typeof(PacienteResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> CreatePaciente(CreatePacienteRequest createPacienteRequest)
+        {
+            var createPaciente = await _pacienteService.CreateAsync(createPacienteRequest);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = createPaciente.Id },
+                createPaciente
+            );
+        }
+
+        [HttpPut("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+
+        public async Task<IActionResult> UpdatePaciente(int id, UpdatePacienteRequest updatePacienteRequest)
+        {
+            await _pacienteService.UpdateAsync(id, updatePacienteRequest);
+            return NoContent();
+
+        }
+
+        [HttpDelete("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+
+        public async Task<IActionResult> DeletePaciente(int id)
+        {
+            await _pacienteService.DeleteAsync(id);
+            return NoContent();
+
+        }
+    }
+}
