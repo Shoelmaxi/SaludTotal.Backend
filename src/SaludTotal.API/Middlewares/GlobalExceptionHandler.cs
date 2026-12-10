@@ -30,6 +30,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             RecursoNoEncontradoException e => (404, "Recurso no encontrado", e.ErrorCode),
             ConflictoException e => (409, "Conflicto", e.ErrorCode),
             NoAutenticadoException e => (401, "No autenticado", e.ErrorCode),
+            AccesoDenegadoException e => (403, "Acceso denegado", e.ErrorCode),
             ReglaNegocioException e => (400, "Solicitud inválida", e.ErrorCode),
             ValidationException e => (400, "Datos no validos", "VALIDATION_ERROR"),
             TimeoutException => (503, "Servicio no disponible", "SERVICE_UNAVAILABLE"),

@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IClienteApiRepository, ClienteApiRepository>();
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<IUsuarioActual, UsuarioActual>();
 
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))

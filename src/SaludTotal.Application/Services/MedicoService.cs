@@ -26,6 +26,7 @@ public class MedicoService : IMedicoService
     private readonly IUsuarioRepository _repoUsuario;
     private readonly IPasswordHasher _hasher;
     private readonly IFileStorage _storage;
+    private readonly IUsuarioActual _usuarioActual;
 
     public MedicoService(
         IMedicoRepository repo, 
@@ -36,7 +37,8 @@ public class MedicoService : IMedicoService
         IRepository<Cita> repoCita,
         IUsuarioRepository usuarioRepository,
         IPasswordHasher passwordHasher,
-        IFileStorage storage)
+        IFileStorage storage,
+        IUsuarioActual usuarioActual)
     {
         _filtroValidator = filtroValidator;
         _repo = repo;
@@ -47,6 +49,7 @@ public class MedicoService : IMedicoService
         _repoUsuario = usuarioRepository;
         _hasher = passwordHasher;
         _storage = storage;
+        _usuarioActual = usuarioActual;
     }
 
     public async Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro)
@@ -64,6 +67,7 @@ public class MedicoService : IMedicoService
 
 public async Task<MedicoResponse> GetByIdAsync(int id)
 {
+    ValidarAccesoAlMedico(id);
     var medico = await _repo.GetByIdConEspecialidadAsync(id)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
     return medico.Adapt<MedicoResponse>();
@@ -166,6 +170,7 @@ public async Task SubirFotoAsync(int id, Stream contenido, long tamano)
 
 public async Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id)
 {
+    ValidarAccesoAlMedico(id);
     var medico = await _repo.GetByIdAsync(id)
         ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
 
@@ -174,5 +179,11 @@ public async Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id)
 
     var contentType = medico.FotoUrl!.EndsWith(".png") ? "image/png" : "image/jpeg";
     return (stream, contentType);
+}
+
+private void ValidarAccesoAlMedico(int id)
+{
+    if (!_usuarioActual.EsAdmin && _usuarioActual.MedicoId != id)
+        throw new AccesoDenegadoException("ACCESO_DENEGADO", "Solo puedes ver tu propio perfil de médico");
 }
 }

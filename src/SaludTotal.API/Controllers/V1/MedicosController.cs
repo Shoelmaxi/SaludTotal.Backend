@@ -11,7 +11,7 @@ namespace SaludTotal.API.Controllers.V1
 {
     [Route("api/v1/[controller]")]
     [ApiController]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize]
     public class MedicosController : ControllerBase
     {
         private readonly IMedicoService _medicoService;
@@ -22,6 +22,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpGet]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(typeof(PagedResult<MedicoResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> GetPaged([FromQuery] MedicoFiltroRequest filtro)
@@ -31,6 +32,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpGet("{id:int}")]
+        [Authorize(Roles = $"{Roles.Admin},{Roles.Medico}")]
         [ProducesResponseType(typeof(MedicoResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
 
@@ -41,6 +43,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpGet("{id:int}/foto")]
+        [Authorize(Roles = $"{Roles.Admin},{Roles.Medico}")]
         [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetFoto(int id)
@@ -50,6 +53,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpPut("{id:int}/foto")]
+        [Authorize(Roles = Roles.Admin)]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(3 * 1024 * 1024)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -63,6 +67,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpPost]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(typeof(MedicoResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -78,6 +83,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpPut("{id:int}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -91,6 +97,7 @@ namespace SaludTotal.API.Controllers.V1
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
