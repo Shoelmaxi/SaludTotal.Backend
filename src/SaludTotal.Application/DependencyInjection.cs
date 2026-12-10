@@ -14,6 +14,8 @@ public static class DependencyInjection
         services.AddScoped<IEspecialidadService, EspecialidadService>();
         services.AddScoped<IMedicoService, MedicoService>();
         services.AddScoped<IPacienteService, PacienteService>();
+        services.AddScoped<ICitaService, CitaService>();
+        services.AddScoped<IExpedienteService, ExpedienteService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAprovisionamientoService, AprovisionamientoService>();
         return services;

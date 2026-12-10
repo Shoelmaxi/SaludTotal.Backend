@@ -47,7 +47,7 @@ public class Repository<T> : IRepository<T> where T : class
         _dbSet.Remove(entidad);
     }
 
-    public Task<int> SaveChangesAsync()
+    public virtual Task<int> SaveChangesAsync()
     {
         return _db.SaveChangesAsync();
     }

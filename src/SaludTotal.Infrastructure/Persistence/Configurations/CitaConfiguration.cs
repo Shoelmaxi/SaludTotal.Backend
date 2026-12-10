@@ -42,7 +42,8 @@ public class CitaConfiguration : IEntityTypeConfiguration<Cita>
 
         builder.Property(c => c.Estado)
         .IsRequired()
-        .HasMaxLength(10);
+        .HasMaxLength(10)
+        .IsConcurrencyToken();
 
         builder.Property(c => c.FechaCita)
         .IsRequired();

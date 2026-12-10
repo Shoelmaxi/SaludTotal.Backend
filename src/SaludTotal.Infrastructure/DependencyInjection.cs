@@ -28,6 +28,8 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddScoped<IPacienteRepository, PacienteRepository>();
+        services.AddScoped<ICitaRepository, CitaRepository>();
+        services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddScoped<IClienteApiRepository, ClienteApiRepository>();
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
