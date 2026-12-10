@@ -4,9 +4,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludTotal.Application.Interfaces.Repositories;
 using SaludTotal.Application.Interfaces.Security;
+using SaludTotal.Application.Interfaces.Services;
 using SaludTotal.Infrastructure.Persistence.Context;
 using SaludTotal.Infrastructure.Persistence.Repositories;
 using SaludTotal.Infrastructure.Security.Hashing;
+using SaludTotal.Infrastructure.Services.Storage;
 
 namespace SaludTotal.Infrastructure;
 
@@ -22,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IMedicoRepository, MedicoRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
         return services;
     }
 }

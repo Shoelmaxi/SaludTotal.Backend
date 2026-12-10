@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Config local de Claude Code
 .claude/launch.json
+
+# Archivos subidos
+storage/

@@ -1,6 +1,8 @@
 using System;
 using FluentValidation;
+using FluentValidation.Results;
 using Mapster;
+using SaludTotal.Application.Common;
 using SaludTotal.Application.DTOs.Common;
 using SaludTotal.Application.DTOs.Requests;
 using SaludTotal.Application.DTOs.Responses;
@@ -23,6 +25,7 @@ public class MedicoService : IMedicoService
     private readonly IRepository<Cita> _repoCita;
     private readonly IUsuarioRepository _repoUsuario;
     private readonly IPasswordHasher _hasher;
+    private readonly IFileStorage _storage;
 
     public MedicoService(
         IMedicoRepository repo, 
@@ -32,7 +35,8 @@ public class MedicoService : IMedicoService
         IValidator<UpdateMedicoRequest> updateValidator,
         IRepository<Cita> repoCita,
         IUsuarioRepository usuarioRepository,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        IFileStorage storage)
     {
         _filtroValidator = filtroValidator;
         _repo = repo;
@@ -42,6 +46,7 @@ public class MedicoService : IMedicoService
         _repoCita = repoCita;
         _repoUsuario = usuarioRepository;
         _hasher = passwordHasher;
+        _storage = storage;
     }
 
     public async Task<PagedResult<MedicoResponse>> GetPagedAsync(MedicoFiltroRequest filtro)
@@ -138,6 +143,36 @@ public async Task DeleteAsync(int id)
 
     _repo.Remove(medico);
     await _repo.SaveChangesAsync();
+    if (medico.FotoUrl != null) _storage.Delete(medico.FotoUrl);
 
+}
+public async Task SubirFotoAsync(int id, Stream contenido, long tamano)
+{
+    if (tamano == 0 || tamano > ArchivosPermitidos.TamanoMaximoFoto)
+        throw new ValidationException([new ValidationFailure("Foto", "La foto es obligatoria y no puede superar 2 MB.")]);
+
+    var extension = ArchivosPermitidos.DetectarExtensionImagen(contenido)
+        ?? throw new ValidationException([new ValidationFailure("Foto", "La foto debe ser JPEG o PNG.")]);
+
+    var medico = await _repo.GetByIdAsync(id)
+        ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
+
+    var anterior = medico.FotoUrl;
+    medico.FotoUrl = await _storage.SaveAsync(contenido, "medicos", extension);
+    await _repo.SaveChangesAsync();
+
+    if (anterior != null) _storage.Delete(anterior);
+}
+
+public async Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id)
+{
+    var medico = await _repo.GetByIdAsync(id)
+        ?? throw new RecursoNoEncontradoException("MEDICO_NO_ENCONTRADO", $"El médico con id {id} no existe");
+
+    var stream = (medico.FotoUrl == null ? null : _storage.OpenRead(medico.FotoUrl))
+        ?? throw new RecursoNoEncontradoException("FOTO_NO_ENCONTRADA", $"El médico con id {id} no tiene foto");
+
+    var contentType = medico.FotoUrl!.EndsWith(".png") ? "image/png" : "image/jpeg";
+    return (stream, contentType);
 }
 }

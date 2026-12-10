@@ -37,6 +37,28 @@ namespace SaludTotal.API.Controllers.V1
             return Ok(medico);
         }
 
+        [HttpGet("{id:int}/foto")]
+        [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetFoto(int id)
+        {
+            var (contenido, contentType) = await _medicoService.GetFotoAsync(id);
+            return File(contenido, contentType);
+        }
+
+        [HttpPut("{id:int}/foto")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(3 * 1024 * 1024)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> SubirFoto(int id, IFormFile? foto)
+        {
+            await using var contenido = foto?.OpenReadStream() ?? Stream.Null;
+            await _medicoService.SubirFotoAsync(id, contenido, foto?.Length ?? 0);
+            return NoContent();
+        }
+
         [HttpPost]
         [ProducesResponseType(typeof(MedicoResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

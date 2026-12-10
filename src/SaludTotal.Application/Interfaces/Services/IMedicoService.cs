@@ -12,4 +12,6 @@ public interface IMedicoService
     Task<MedicoResponse> CreateAsync(CreateMedicoRequest request);
     Task UpdateAsync(int id, UpdateMedicoRequest request);
     Task DeleteAsync(int id);
+    Task SubirFotoAsync(int id, Stream contenido, long tamano);
+    Task<(Stream Contenido, string ContentType)> GetFotoAsync(int id);
 }
