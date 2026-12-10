@@ -21,5 +21,12 @@ public class CreateMedicoRequestValidator: AbstractValidator<CreateMedicoRequest
 
         RuleFor(m => m.EspecialidadId)
         .GreaterThan(0).WithMessage("La especialidad es obligatoria.");
+
+        RuleFor(m => m.Password)
+        .NotEmpty().WithMessage("La contraseña es obligatoria.")
+        .MinimumLength(8).WithMessage("La contraseña debe tener al menos 8 caracteres.")
+        .MaximumLength(72).WithMessage("La contraseña no puede superar 72 caracteres.")
+        .Matches("[A-Za-z]").WithMessage("La contraseña debe tener al menos una letra.")
+        .Matches("[0-9]").WithMessage("La contraseña debe tener al menos un número.");
     }
 }

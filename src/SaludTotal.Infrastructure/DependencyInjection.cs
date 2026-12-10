@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludTotal.Application.Interfaces.Repositories;
+using SaludTotal.Application.Interfaces.Security;
 using SaludTotal.Infrastructure.Persistence.Context;
 using SaludTotal.Infrastructure.Persistence.Repositories;
+using SaludTotal.Infrastructure.Security.Hashing;
 
 namespace SaludTotal.Infrastructure;
 
@@ -18,6 +20,8 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IMedicoRepository, MedicoRepository>();
+        services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         return services;
     }
 }
